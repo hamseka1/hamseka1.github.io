@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>HAMSKY browser checks</title>
+  <style>
+    body { background: #080B12; color: #F8FAFC; font: 14px/1.6 monospace; padding: 24px; }
+    pre { white-space: pre-wrap; }
+    #frames { position: fixed; left: 0; top: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <pre id="results">running...</pre>
+  <div id="frames"></div>
+  <script>
+    const results = [];
+    const log = (ok, name, detail = "") => {
+      results.push(`${ok ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`);
+    };
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const loadFrame = async (width, height = 900) => {
+      document.querySelectorAll("#frames iframe").forEach((frame) => { frame.style.display = "none"; });
+      const frame = document.createElement("iframe");
+      frame.style.width = `${width}px`;
+      frame.style.height = `${height}px`;
+      frame.style.border = "0";
+      frame.src = "../index.html";
+      const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+      document.getElementById("frames").append(frame);
+      await loaded;
+      await wait(200);
+      return frame;
+    };
+
+    const noOverflow = (doc, label) => {
+      const scrollWidth = doc.documentElement.scrollWidth;
+      const clientWidth = doc.documentElement.clientWidth;
+      log(scrollWidth <= clientWidth + 1, `${label} has no horizontal overflow`, `${scrollWidth}/${clientWidth}`);
+    };
+
+    const checkPhotoVisibility = async (frame, label) => {
+      const doc = frame.contentDocument;
+      const win = frame.contentWindow;
+      const visible = (element) => element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+      const profile = doc.querySelector(".portrait-frame img");
+      profile.scrollIntoView({ block: "center", behavior: "instant" });
+      await wait(1100);
+      log(profile.complete && profile.naturalWidth > 0 && visible(profile), `${label} profile photo loads and is visible`);
+
+      for (const gallery of doc.querySelectorAll("[data-gallery]")) {
+        const images = [...gallery.querySelectorAll(".gallery-item img")];
+        images[0].scrollIntoView({ block: "center", behavior: "instant" });
+        await wait(1000);
+        log(visible(images[0]), `${label} ${gallery.dataset.gallery} reveals when first photo enters screen`);
+        const failed = [];
+        for (const image of images) {
+          image.scrollIntoView({ block: "center", behavior: "instant" });
+          await wait(40);
+          await Promise.race([
+            image.decode().catch(() => {}),
+            wait(3000)
+          ]);
+          const rect = image.getBoundingClientRect();
+          if (!image.complete || !image.naturalWidth || !visible(image) || rect.width < 1 || rect.height < 1) failed.push(image.getAttribute("src"));
+        }
+        log(failed.length === 0, `${label} ${gallery.dataset.gallery} all ${images.length} photos load and are visible`, failed.join(", "));
+      }
+      win.scrollTo({ top: 0, behavior: "instant" });
+    };
+
+    (async () => {
+      try {
+        const desktop = await loadFrame(1440, 1000);
+        const d = desktop.contentDocument;
+        const w = desktop.contentWindow;
+
+        log(Boolean(d.querySelector("#home")), "hero section exists");
+        ["about", "skills", "projects", "achievements", "education", "contact"].forEach((id) => {
+          log(Boolean(d.getElementById(id)), `section #${id} exists`);
+        });
+        log(!d.getElementById("certificates"), "certificates section removed");
+        log(d.title.includes("HAMSKY"), "page title contains HAMSKY");
+        log((d.querySelector('meta[name="description"]')?.content || "").length > 50, "meta description present");
+        log((d.querySelector('meta[property="og:title"]')?.content || "").includes("HAMSKY"), "Open Graph title present");
+        log((d.querySelector('meta[property="og:image"]')?.content || "").endsWith("og-cover.png"), "Open Graph image points to PNG");
+        log(Boolean(d.querySelector('link[rel="manifest"]')), "web manifest linked");
+        log(Boolean(d.querySelector('link[href="favicon.ico"]')), "ICO favicon linked");
+
+        const csp = d.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || "";
+        log(csp.includes("default-src 'self'"), "CSP default-src is self");
+        log(/script-src 'self'/.test(csp) && !/script-src[^;]*'unsafe-inline'/.test(csp), "CSP restricts scripts to self");
+        log(csp.includes("object-src 'none'"), "CSP blocks plugins");
+        log(csp.includes("frame-ancestors") || csp.includes("form-action 'self'"), "CSP restricts forms and framing");
+        log(csp.includes("https://formsubmit.co"), "CSP allows form delivery service");
+        log(d.querySelector('meta[name="referrer"]')?.content === "strict-origin-when-cross-origin", "referrer policy meta present");
+        log(d.documentElement.classList.contains("js"), "external boot script applied");
+        log([...d.querySelectorAll('a[href^="http"]')].every((a) => a.rel.includes("noopener")), "external links use noopener");
+        log(["name", "email", "subject", "message"].every((id) => d.getElementById(id)?.hasAttribute("maxlength")), "form fields have maxlength limits");
+
+        for (const file of ["SECURITY.md", ".well-known/security.txt", "js/boot.js"]) {
+          try {
+            const response = await fetch(`../${file}`);
+            log(response.ok, `security file present: ${file}`);
+          } catch (error) {
+            log(false, `security file present: ${file}`, error.message);
+          }
+        }
+        const expectedGalleryTotal = Object.values(w.HAMSKY_GALLERY || {}).reduce((sum, items) => sum + items.length, 0);
+        const renderedGalleryTotal = d.querySelectorAll(".gallery-item").length;
+        log(renderedGalleryTotal === expectedGalleryTotal && renderedGalleryTotal > 0, "all achievement photos rendered", `${renderedGalleryTotal}/${expectedGalleryTotal}`);
+        await checkPhotoVisibility(desktop, "desktop");
+        log(!d.querySelector(".certificate-card"), "no certificate cards rendered");
+        log(d.querySelectorAll(".achievement-details, .gallery-note").length === 0, "achievement detail blocks removed");
+        log(d.querySelectorAll("img:not([alt])").length === 0, "all images have alt attributes");
+        const firstGalleryItem = d.querySelector(".gallery-item");
+        const firstGalleryImage = firstGalleryItem.querySelector("img");
+        log(w.getComputedStyle(firstGalleryItem, "::before").content.includes("HAMSKY"), "gallery watermark present");
+        log(Boolean(d.querySelector(".lightbox-watermark")), "lightbox watermark present");
+        log(w.getComputedStyle(firstGalleryImage).userSelect === "none", "gallery image selection disabled");
+        const contextEvent = new w.MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+        log(!firstGalleryImage.dispatchEvent(contextEvent), "right-click blocked on gallery image");
+        log(d.querySelectorAll("a[href='https://github.com/hamseka1']").length > 0, "GitHub links present");
+        log(d.querySelectorAll("a[href='https://instagram.com/ilhmrdha']").length > 0, "Instagram links present");
+        log(d.querySelectorAll("a[href='mailto:ilhammauridhaa@gmail.com']").length > 0, "email link present");
+        log(w.getComputedStyle(d.querySelector(".desktop-nav")).display !== "none", "desktop navigation visible");
+        log(w.getComputedStyle(d.querySelector(".nav-toggle")).display === "none", "mobile toggle hidden on desktop");
+        noOverflow(d, "desktop");
+
+        const firstGallery = d.querySelector(".gallery-item");
+        const firstGalleryCount = d.querySelectorAll('[data-gallery="mobile-legends"] .gallery-item').length;
+        firstGallery.click();
+        const lightbox = d.getElementById("lightbox");
+        log(lightbox.open, "lightbox opens");
+        log((d.getElementById("lightbox-image").getAttribute("src") || "").includes("img_0930-web"), "lightbox loads first image");
+        log(d.getElementById("lightbox-counter").textContent === `1 / ${firstGalleryCount}`, `lightbox counter starts at 1 / ${firstGalleryCount}`, d.getElementById("lightbox-counter").textContent);
+        d.querySelector(".lightbox-next").click();
+        log(d.getElementById("lightbox-counter").textContent === `2 / ${firstGalleryCount}`, "lightbox next works", d.getElementById("lightbox-counter").textContent);
+        d.querySelector(".lightbox-close").click();
+        log(!lightbox.open, "lightbox closes");
+
+        const projectButton = d.querySelector('[data-project="mudimesra"]');
+        projectButton.click();
+        const projectModal = d.getElementById("project-modal");
+        log(projectModal.open, "project modal opens");
+        log(d.getElementById("project-modal-title").textContent.includes("Mudimesra"), "project modal title populated");
+        log(d.getElementById("project-modal-note").textContent.toLowerCase().includes("did not develop"), "Mudimesra disclaimer present");
+        d.querySelector(".modal-close").click();
+        log(!projectModal.open, "project modal closes");
+
+        const learningBadges = d.querySelectorAll(".project-status-learning");
+        log(learningBadges.length === 3, "three 'Currently learning' experiment badges", `found ${learningBadges.length}`);
+        const projectCards = d.querySelectorAll(".project-card");
+        log(projectCards.length === 6, "six project cards rendered", `found ${projectCards.length}`);
+        log(Boolean(d.querySelector('[data-project="proxmox"]')), "proxmox project card present");
+        log(Boolean(d.querySelector('[data-project="laravel"]')), "laravel project card present");
+        log(Boolean(d.querySelector('[data-project="laragon"]')), "laragon project card present");
+
+        const form = d.getElementById("contact-form");
+        form.requestSubmit();
+        log(d.getElementById("name").getAttribute("aria-invalid") === "true", "form blocks empty submit");
+        log(d.getElementById("name-error").textContent.length > 0, "form shows field error");
+
+        const setValue = (id, value) => {
+          const field = d.getElementById(id);
+          field.value = value;
+          field.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        setValue("name", "Test User");
+        setValue("email", "test@example.com");
+        setValue("subject", "Collaboration");
+        setValue("message", "Hello, I would like to collaborate on a project.");
+
+        let submittedPayload = null;
+        w.fetch = async (url, options) => {
+          submittedPayload = { url: String(url), ...JSON.parse(options.body || "{}") };
+          return { ok: true, status: 200, json: async () => ({ success: "true", message: "Email sent" }) };
+        };
+
+        form.requestSubmit();
+        await wait(200);
+        const status = d.getElementById("form-status");
+        log(status.classList.contains("is-visible"), "valid form shows status");
+        log(status.textContent.includes("Message sent"), "form reports successful delivery");
+        log(submittedPayload?.url.includes("formsubmit.co/ajax/ilhammauridhaa@gmail.com"), "form posts to email service");
+        log(submittedPayload?.email === "test@example.com" && submittedPayload?.subject === "Collaboration", "form payload contains visitor fields");
+        log(!d.querySelector('#contact-form button[type="submit"]').disabled, "form button re-enabled after sending");
+
+        const breakpoint = await loadFrame(981, 900);
+        const bd = breakpoint.contentDocument;
+        const brandBox = bd.querySelector(".brand").getBoundingClientRect();
+        const navBox = bd.querySelector(".desktop-nav").getBoundingClientRect();
+        const ctaBox = bd.querySelector(".header-cta").getBoundingClientRect();
+        log(navBox.left >= brandBox.right - 1, "header nav clears brand at 981px", `${Math.round(navBox.left)}/${Math.round(brandBox.right)}`);
+        log(ctaBox.left >= navBox.right - 1, "header CTA clears nav at 981px", `${Math.round(ctaBox.left)}/${Math.round(navBox.right)}`);
+        noOverflow(bd, "desktop breakpoint 981");
+
+        const tablet = await loadFrame(1024, 900);
+        noOverflow(tablet.contentDocument, "tablet 1024");
+        log(tablet.contentDocument.querySelectorAll(".gallery-item").length === renderedGalleryTotal, "tablet gallery renders");
+
+        const smallTablet = await loadFrame(768, 900);
+        noOverflow(smallTablet.contentDocument, "tablet 768");
+        log(smallTablet.contentDocument.querySelectorAll(".gallery-item").length === renderedGalleryTotal, "small tablet gallery renders");
+
+        const mobile = await loadFrame(390, 844);
+        const md = mobile.contentDocument;
+        const mw = mobile.contentWindow;
+        log(mw.getComputedStyle(md.querySelector(".nav-toggle")).display !== "none", "mobile toggle visible");
+        log(mw.getComputedStyle(md.querySelector(".desktop-nav")).display === "none", "desktop nav hidden on mobile");
+        noOverflow(md, "mobile 390");
+        const mobileToggle = md.getElementById("nav-toggle");
+        mobileToggle.click();
+        log(md.getElementById("mobile-menu").classList.contains("is-open"), "mobile menu opens");
+        log(mobileToggle.getAttribute("aria-expanded") === "true", "mobile menu aria-expanded set");
+        mobileToggle.click();
+        log(!md.getElementById("mobile-menu").classList.contains("is-open"), "mobile menu closes");
+        log(md.querySelectorAll(".gallery-item").length === renderedGalleryTotal, "mobile gallery renders");
+        await checkPhotoVisibility(mobile, "mobile 390");
+
+        const shortMobile = await loadFrame(390, 500);
+        await checkPhotoVisibility(shortMobile, "short mobile 390x500");
+        const touchImage = shortMobile.contentDocument.querySelector(".gallery-item img");
+        const touchItem = touchImage.closest(".gallery-item");
+        const sw = shortMobile.contentWindow;
+        touchItem.dispatchEvent(new sw.PointerEvent("pointerdown", { bubbles: true, pointerId: 1, pointerType: "touch" }));
+        log(touchImage.classList.contains("touched-color"), "touch on gallery button restores photo color");
+        touchItem.dispatchEvent(new sw.PointerEvent("pointerup", { bubbles: true, pointerId: 1, pointerType: "touch" }));
+        log(!touchImage.classList.contains("touched-color"), "photo color resets after touch ends");
+        touchItem.dispatchEvent(new sw.PointerEvent("pointerdown", { bubbles: true, pointerId: 2, pointerType: "touch" }));
+        touchItem.dispatchEvent(new sw.PointerEvent("pointercancel", { bubbles: true, pointerId: 2, pointerType: "touch" }));
+        log(!touchImage.classList.contains("touched-color"), "photo color resets after touch is canceled");
+
+        const tiny = await loadFrame(320, 700);
+        noOverflow(tiny.contentDocument, "mobile 320");
+      } catch (error) {
+        log(false, "browser harness", `${error.message}\n${error.stack}`);
+      }
+
+      const passed = results.filter((line) => line.startsWith("PASS")).length;
+      const failed = results.filter((line) => line.startsWith("FAIL")).length;
+      document.getElementById("frames").remove();
+      document.getElementById("results").textContent =
+        results.join("\n") + `\n\nSUMMARY ${passed} passed, ${failed} failed`;
+      document.title = failed ? `HAMSKY checks: ${failed} failed` : `HAMSKY checks: all ${passed} passed`;
+    })();
+  </script>
+</body>
+</html>

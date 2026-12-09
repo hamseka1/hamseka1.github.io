@@ -122,7 +122,8 @@
   }
 
   const revealItems = $$("[data-reveal]");
-  if ("IntersectionObserver" in window) {
+  if ("IntersectionObserver" in window && !reducedMotion) {
+    // Tall galleries must reveal as soon as they enter even a short viewport.
     const revealObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -130,8 +131,11 @@
           revealObserver.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
-    revealItems.forEach((item) => revealObserver.observe(item));
+    }, { threshold: 0, rootMargin: "0px 0px -40px 0px" });
+    revealItems.forEach((item) => {
+      item.classList.add("is-reveal-pending");
+      revealObserver.observe(item);
+    });
   } else {
     revealItems.forEach((item) => item.classList.add("is-visible"));
   }
@@ -261,14 +265,9 @@
     $$("[data-gallery]").forEach((container) => {
       const key = container.getAttribute("data-gallery");
       const items = galleryItems(key);
+      // Keep the HTML photo links available if the gallery data fails to load.
+      if (!items.length) return;
       container.replaceChildren();
-      if (!items.length) {
-        const empty = document.createElement("p");
-        empty.className = "gallery-noscript";
-        empty.textContent = "Photos will be added soon.";
-        container.append(empty);
-        return;
-      }
       items.forEach((item, index) => container.append(createGalleryItem(item, index, key)));
     });
   };
@@ -278,7 +277,7 @@
   // Deter casual saving of the achievement photos. This is a speed bump, not real protection:
   // screenshots are taken by the operating system and cannot be blocked by a website.
   const isProtectedImage = (target) =>
-    target instanceof Element && Boolean(target.closest(".gallery-item img, #lightbox-image"));
+    target instanceof Element && Boolean(target.closest(".gallery-item, #lightbox-image"));
 
   document.addEventListener("contextmenu", (event) => {
     if (isProtectedImage(event.target)) event.preventDefault();
@@ -288,17 +287,27 @@
     if (isProtectedImage(event.target)) event.preventDefault();
   });
 
-  // Restore color on touch for mobile devices (no hover state)
-  document.addEventListener("touchstart", (event) => {
-    if (event.target instanceof HTMLImageElement) {
-      event.target.classList.add("touched-color");
-    }
-  });
+  // Gallery images ignore hit testing, so resolve touch from their container.
+  const touchedImages = new Map();
+  document.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
+    const image = event.target.closest(".gallery-item, .portrait-frame")?.querySelector("img");
+    if (!image) return;
+    touchedImages.set(event.pointerId, image);
+    image.classList.add("touched-color");
+  }, { passive: true });
 
-  document.addEventListener("touchend", (event) => {
-    if (event.target instanceof HTMLImageElement) {
-      event.target.classList.remove("touched-color");
-    }
+  const resetTouchColor = (event) => {
+    const image = touchedImages.get(event.pointerId);
+    if (!image) return;
+    touchedImages.delete(event.pointerId);
+    if (![...touchedImages.values()].includes(image)) image.classList.remove("touched-color");
+  };
+  document.addEventListener("pointerup", resetTouchColor, { passive: true });
+  document.addEventListener("pointercancel", resetTouchColor, { passive: true });
+  window.addEventListener("blur", () => {
+    touchedImages.forEach((image) => image.classList.remove("touched-color"));
+    touchedImages.clear();
   });
 
   const projects = {

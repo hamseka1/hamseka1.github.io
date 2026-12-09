@@ -683,7 +683,7 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
 
-  .js [data-reveal] {
+  .js [data-reveal].is-reveal-pending {
     opacity: 1;
     transform: none;
   }

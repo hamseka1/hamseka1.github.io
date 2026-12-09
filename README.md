@@ -104,7 +104,8 @@ The original abstract placeholder is still available at `assets/images/profile/p
 
 ## Adding esports photos
 
-The galleries are generated from `js/gallery-data.js`.
+The galleries are enhanced from `js/gallery-data.js`. Matching photo links in `index.html` keep all
+photos visible and directly accessible when JavaScript is unavailable or a script fails to load.
 
 Each item has this shape:
 
@@ -127,6 +128,8 @@ Steps:
    - `assets/images/achievements/pubg-mobile/`
 2. Generate an optimized copy named `<name>-web.jpg` (maximum edge 1600 px, JPEG quality 86). Keep the original file; only the `-web.jpg` copy is referenced by the site.
 3. Add an entry to the matching array in `js/gallery-data.js` with the correct `src`, `alt`, `caption`, `width`, and `height` of the optimized file.
+4. Add the matching `.gallery-item` photo link to that gallery in `index.html` with the same image
+   path, alt text, caption, width, and height so the HTML fallback stays in sync.
 
 The gallery uses a responsive masonry layout, so portrait, landscape, and square photos keep their natural ratios. It shows three columns above 1080 px, two columns from 541 to 1080 px, and one column at 520 px and below. Do not add invented tournament names, dates, or outcomes.
 

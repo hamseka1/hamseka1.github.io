@@ -591,8 +591,6 @@
   transition: filter 0.35s var(--ease);
 }
 
-.gallery[data-gallery="mobile-legends"] .gallery-item:hover img,
-.gallery[data-gallery="pubg-mobile"] .gallery-item:hover img,
 .gallery[data-gallery="mobile-legends"] .gallery-item:focus-visible img,
 .gallery[data-gallery="pubg-mobile"] .gallery-item:focus-visible img,
 .gallery[data-gallery="mobile-legends"] .gallery-item img.touched-color,
@@ -607,10 +605,17 @@
   transition: filter 0.35s var(--ease);
 }
 
-.portrait-frame img:hover,
-.portrait-frame img:focus,
+.portrait-frame img:focus-visible,
 .portrait-frame img.touched-color {
   filter: grayscale(0%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gallery[data-gallery="mobile-legends"] .gallery-item:hover img,
+  .gallery[data-gallery="pubg-mobile"] .gallery-item:hover img,
+  .portrait-frame img:hover {
+    filter: grayscale(0%);
+  }
 }
 
 /* ---------- footer ---------- */
