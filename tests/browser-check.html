@@ -134,7 +134,13 @@
         firstGallery.click();
         const lightbox = d.getElementById("lightbox");
         log(lightbox.open, "lightbox opens");
-        log((d.getElementById("lightbox-image").getAttribute("src") || "").includes("img_0930-web"), "lightbox loads first image");
+        const lightboxImg = d.getElementById("lightbox-image");
+        log((lightboxImg.getAttribute("src") || "").includes("img_0930-full"), "lightbox loads full-resolution first image");
+        await new Promise((resolve) => {
+          if (lightboxImg.complete && lightboxImg.naturalWidth) resolve();
+          else { lightboxImg.addEventListener("load", resolve, { once: true }); lightboxImg.addEventListener("error", resolve, { once: true }); }
+        });
+        log(lightboxImg.naturalWidth === 2268 && lightboxImg.naturalHeight === 2268, "lightbox image renders at full original resolution", `${lightboxImg.naturalWidth}x${lightboxImg.naturalHeight}`);
         log(d.getElementById("lightbox-counter").textContent === `1 / ${firstGalleryCount}`, `lightbox counter starts at 1 / ${firstGalleryCount}`, d.getElementById("lightbox-counter").textContent);
         d.querySelector(".lightbox-next").click();
         log(d.getElementById("lightbox-counter").textContent === `2 / ${firstGalleryCount}`, "lightbox next works", d.getElementById("lightbox-counter").textContent);

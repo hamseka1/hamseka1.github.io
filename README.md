@@ -112,6 +112,7 @@ Each item has this shape:
 ```js
 {
   src: "assets/images/achievements/mobile-legends/img_0930-web.jpg",
+  full: "assets/images/achievements/mobile-legends/img_0930-full.jpg",
   alt: "Mobile Legends championship photo 1",
   caption: "Mobile Legends — photo 01",
   width: 1600,
@@ -119,17 +120,25 @@ Each item has this shape:
 }
 ```
 
-The `width` and `height` values are the real dimensions of the optimized file. They let the browser reserve the correct space and display each photo at its original aspect ratio.
+The `src` (`-web.jpg`) is the fast grid thumbnail. The `full` (`-full.jpg`) is the full-resolution copy
+used by the lightbox and the photo link, so downloads and screenshots keep the original detail. The
+`width` and `height` values are the real dimensions of the `-web.jpg` file; they let the browser reserve
+the correct space and display each photo at its natural aspect ratio.
 
 Steps:
 
 1. Put the original photo in the matching folder:
    - `assets/images/achievements/mobile-legends/`
    - `assets/images/achievements/pubg-mobile/`
-2. Generate an optimized copy named `<name>-web.jpg` (maximum edge 1600 px, JPEG quality 86). Keep the original file; only the `-web.jpg` copy is referenced by the site.
-3. Add an entry to the matching array in `js/gallery-data.js` with the correct `src`, `alt`, `caption`, `width`, and `height` of the optimized file.
-4. Add the matching `.gallery-item` photo link to that gallery in `index.html` with the same image
-   path, alt text, caption, width, and height so the HTML fallback stays in sync.
+2. Generate two JPEG copies from the original and keep the original file:
+   - `<name>-web.jpg` — grid thumbnail, maximum edge 1600 px, JPEG quality 86.
+   - `<name>-full.jpg` — full-resolution copy at the original pixel dimensions (no downscaling),
+     JPEG quality 92. For HEIC sources decode to JPEG first; for DNG sources use the embedded preview.
+3. Add an entry to the matching array in `js/gallery-data.js` with the correct `src`, `full`, `alt`,
+   `caption`, `width`, and `height` (the `-web.jpg` dimensions).
+4. Add the matching `.gallery-item` photo link to that gallery in `index.html`: the `href` points to
+   the `-full.jpg` file, while the `<img>` keeps the `-web.jpg` thumbnail with the same alt text,
+   caption, width, and height so the HTML fallback stays in sync.
 
 The gallery uses a responsive masonry layout, so portrait, landscape, and square photos keep their natural ratios. It shows three columns above 1080 px, two columns from 541 to 1080 px, and one column at 520 px and below. Do not add invented tournament names, dates, or outcomes.
 

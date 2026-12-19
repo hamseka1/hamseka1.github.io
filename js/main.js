@@ -187,7 +187,8 @@
     const item = items[activeGalleryIndex];
     if (!item || !lightboxImage) return;
 
-    lightboxImage.src = item.src;
+    // The lightbox shows the full-resolution file so downloads and screenshots keep full detail.
+    lightboxImage.src = item.full || item.src;
     lightboxImage.alt = item.alt || item.caption || item.title || "Achievement photo";
     if (lightboxCaption) lightboxCaption.textContent = item.caption || item.title || "";
     if (lightboxCounter) lightboxCounter.textContent = `${activeGalleryIndex + 1} / ${items.length}`;
