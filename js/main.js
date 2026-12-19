@@ -289,12 +289,23 @@
   });
 
   // Gallery images ignore hit testing, so resolve touch from their container.
-  // Keep the color visible briefly after the touch ends: a quick tap or the start of
-  // a scroll fires pointerup/pointercancel before the 0.35s color transition finishes.
+  // Keep a photo colored for as long as a finger is held on it. pointercancel can fire
+  // while the finger is still down (long-press or scroll takeover), so pointercancel and
+  // touchcancel only flag the hold; a real release (pointerup/touchend) starts the short
+  // delay that keeps a quick tap visible through the 0.35s color transition.
   const TOUCH_COLOR_HOLD_MS = 1000;
-  const touchedImages = new Map();
+  const touchColorHolds = new Map();
   const touchColorTimers = new Map();
-  const holdsTouchColor = (image) => [...touchedImages.values()].includes(image);
+  const resolveTouchImage = (target) => {
+    if (!(target instanceof Element)) return null;
+    return target.closest(".gallery-item, .portrait-frame")?.querySelector("img") || null;
+  };
+  const holdsTouchColor = (image) => {
+    for (const hold of touchColorHolds.values()) {
+      if (hold.image === image) return true;
+    }
+    return false;
+  };
   const scheduleTouchColorReset = (image) => {
     if (holdsTouchColor(image)) return;
     window.clearTimeout(touchColorTimers.get(image));
@@ -303,30 +314,73 @@
       if (!holdsTouchColor(image)) image.classList.remove("touched-color");
     }, TOUCH_COLOR_HOLD_MS));
   };
-  document.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse" || !(event.target instanceof Element)) return;
-    const image = event.target.closest(".gallery-item, .portrait-frame")?.querySelector("img");
+  const startTouchColorHold = (key, image) => {
     if (!image) return;
     window.clearTimeout(touchColorTimers.get(image));
     touchColorTimers.delete(image);
-    touchedImages.set(event.pointerId, image);
+    touchColorHolds.set(key, { image, canceled: false });
     image.classList.add("touched-color");
-  }, { passive: true });
-
-  const releaseTouchColor = (event) => {
-    const image = touchedImages.get(event.pointerId);
-    if (!image) return;
-    touchedImages.delete(event.pointerId);
-    scheduleTouchColorReset(image);
   };
-  document.addEventListener("pointerup", releaseTouchColor, { passive: true });
-  document.addEventListener("pointercancel", releaseTouchColor, { passive: true });
-  window.addEventListener("blur", () => {
+  const releaseTouchColorHold = (key) => {
+    const hold = touchColorHolds.get(key);
+    if (!hold) return;
+    touchColorHolds.delete(key);
+    scheduleTouchColorReset(hold.image);
+  };
+  const cancelTouchColorHold = (key) => {
+    const hold = touchColorHolds.get(key);
+    if (hold) hold.canceled = true;
+  };
+  const releaseCanceledTouchColorHolds = () => {
+    for (const [key, hold] of [...touchColorHolds]) {
+      if (!hold.canceled) continue;
+      touchColorHolds.delete(key);
+      scheduleTouchColorReset(hold.image);
+    }
+  };
+  const clearTouchColorHolds = () => {
     touchColorTimers.forEach((timer) => window.clearTimeout(timer));
     touchColorTimers.clear();
-    touchedImages.forEach((image) => image.classList.remove("touched-color"));
-    touchedImages.clear();
-  });
+    touchColorHolds.forEach((hold) => hold.image.classList.remove("touched-color"));
+    touchColorHolds.clear();
+  };
+
+  document.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse") return;
+    startTouchColorHold(`pointer:${event.pointerId}`, resolveTouchImage(event.target));
+  }, { passive: true });
+  document.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "mouse") return;
+    releaseTouchColorHold(`pointer:${event.pointerId}`);
+  }, { passive: true });
+  document.addEventListener("pointercancel", (event) => {
+    if (event.pointerType === "mouse") return;
+    cancelTouchColorHold(`pointer:${event.pointerId}`);
+  }, { passive: true });
+
+  document.addEventListener("touchstart", (event) => {
+    if (event.touches.length === 1) releaseCanceledTouchColorHolds();
+    for (const touch of event.changedTouches) {
+      startTouchColorHold(`touch:${touch.identifier}`, resolveTouchImage(touch.target));
+    }
+  }, { passive: true });
+  document.addEventListener("touchend", (event) => {
+    for (const touch of event.changedTouches) {
+      releaseTouchColorHold(`touch:${touch.identifier}`);
+    }
+    if (event.touches.length === 0) {
+      // All fingers are off the screen. A browser that canceled the pointer stream
+      // (long-press/scroll takeover) sends no pointerup, so finish those holds here too.
+      for (const key of [...touchColorHolds.keys()]) releaseTouchColorHold(key);
+    }
+  }, { passive: true });
+  document.addEventListener("touchcancel", (event) => {
+    for (const touch of event.changedTouches) {
+      cancelTouchColorHold(`touch:${touch.identifier}`);
+    }
+  }, { passive: true });
+  window.addEventListener("scrollend", releaseCanceledTouchColorHolds, { passive: true, capture: true });
+  window.addEventListener("blur", clearTouchColorHolds);
 
   const projects = {
     "big-data": {

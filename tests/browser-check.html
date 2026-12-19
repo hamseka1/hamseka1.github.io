@@ -231,25 +231,49 @@
         const touchImage = shortMobile.contentDocument.querySelector(".gallery-item img");
         const touchItem = touchImage.closest(".gallery-item");
         const sw = shortMobile.contentWindow;
-        touchItem.dispatchEvent(new sw.PointerEvent("pointerdown", { bubbles: true, pointerId: 1, pointerType: "touch" }));
+        const pointer = (type, id) => touchItem.dispatchEvent(new sw.PointerEvent(type, { bubbles: true, pointerId: id, pointerType: "touch" }));
+        const touchEvent = (type, id, active) => {
+          const touch = new sw.Touch({ identifier: id, target: touchItem });
+          touchItem.dispatchEvent(new sw.TouchEvent(type, { bubbles: true, touches: active ? [touch] : [], changedTouches: [touch] }));
+        };
+
+        pointer("pointerdown", 1);
         log(touchImage.classList.contains("touched-color"), "touch on gallery button restores photo color");
-        touchItem.dispatchEvent(new sw.PointerEvent("pointerup", { bubbles: true, pointerId: 1, pointerType: "touch" }));
+        pointer("pointerup", 1);
         log(touchImage.classList.contains("touched-color"), "photo color stays visible right after a quick tap");
         await wait(1250);
         log(!touchImage.classList.contains("touched-color"), "photo color resets after the hold delay");
-        touchItem.dispatchEvent(new sw.PointerEvent("pointerdown", { bubbles: true, pointerId: 2, pointerType: "touch" }));
-        touchItem.dispatchEvent(new sw.PointerEvent("pointercancel", { bubbles: true, pointerId: 2, pointerType: "touch" }));
-        log(touchImage.classList.contains("touched-color"), "photo color stays visible after touch is canceled");
+
+        pointer("pointerdown", 2);
         await wait(1250);
-        log(!touchImage.classList.contains("touched-color"), "photo color resets after touch is canceled");
-        touchItem.dispatchEvent(new sw.PointerEvent("pointerdown", { bubbles: true, pointerId: 3, pointerType: "touch" }));
-        touchItem.dispatchEvent(new sw.PointerEvent("pointerup", { bubbles: true, pointerId: 3, pointerType: "touch" }));
-        touchItem.dispatchEvent(new sw.PointerEvent("pointerdown", { bubbles: true, pointerId: 4, pointerType: "touch" }));
+        log(touchImage.classList.contains("touched-color"), "photo stays colored while the finger is held past the hold delay");
+        pointer("pointercancel", 2);
+        await wait(1250);
+        log(touchImage.classList.contains("touched-color"), "photo stays colored after pointercancel while the finger is still down");
+        pointer("pointerup", 2);
+        log(touchImage.classList.contains("touched-color"), "photo color stays visible right after the finger lifts");
+        await wait(1250);
+        log(!touchImage.classList.contains("touched-color"), "photo color resets after the held finger is released");
+
+        pointer("pointerdown", 3);
+        pointer("pointerup", 3);
+        pointer("pointerdown", 4);
         await wait(1250);
         log(touchImage.classList.contains("touched-color"), "photo stays colored while a second touch is held");
-        touchItem.dispatchEvent(new sw.PointerEvent("pointerup", { bubbles: true, pointerId: 4, pointerType: "touch" }));
+        pointer("pointerup", 4);
         await wait(1250);
         log(!touchImage.classList.contains("touched-color"), "photo color resets after the held touch ends");
+
+        pointer("pointerdown", 5);
+        touchEvent("touchstart", 21, true);
+        pointer("pointercancel", 5);
+        touchEvent("touchcancel", 21, true);
+        await wait(1250);
+        log(touchImage.classList.contains("touched-color"), "photo stays colored while a real touch is held after cancellation");
+        touchEvent("touchend", 21, false);
+        log(touchImage.classList.contains("touched-color"), "photo color stays visible right after touch end");
+        await wait(1250);
+        log(!touchImage.classList.contains("touched-color"), "photo color resets after the real touch ends");
 
         const tiny = await loadFrame(320, 700);
         noOverflow(tiny.contentDocument, "mobile 320");
