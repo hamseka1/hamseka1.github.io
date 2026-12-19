@@ -288,24 +288,41 @@
   });
 
   // Gallery images ignore hit testing, so resolve touch from their container.
+  // Keep the color visible briefly after the touch ends: a quick tap or the start of
+  // a scroll fires pointerup/pointercancel before the 0.35s color transition finishes.
+  const TOUCH_COLOR_HOLD_MS = 1000;
   const touchedImages = new Map();
+  const touchColorTimers = new Map();
+  const holdsTouchColor = (image) => [...touchedImages.values()].includes(image);
+  const scheduleTouchColorReset = (image) => {
+    if (holdsTouchColor(image)) return;
+    window.clearTimeout(touchColorTimers.get(image));
+    touchColorTimers.set(image, window.setTimeout(() => {
+      touchColorTimers.delete(image);
+      if (!holdsTouchColor(image)) image.classList.remove("touched-color");
+    }, TOUCH_COLOR_HOLD_MS));
+  };
   document.addEventListener("pointerdown", (event) => {
-    if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
+    if (event.pointerType === "mouse" || !(event.target instanceof Element)) return;
     const image = event.target.closest(".gallery-item, .portrait-frame")?.querySelector("img");
     if (!image) return;
+    window.clearTimeout(touchColorTimers.get(image));
+    touchColorTimers.delete(image);
     touchedImages.set(event.pointerId, image);
     image.classList.add("touched-color");
   }, { passive: true });
 
-  const resetTouchColor = (event) => {
+  const releaseTouchColor = (event) => {
     const image = touchedImages.get(event.pointerId);
     if (!image) return;
     touchedImages.delete(event.pointerId);
-    if (![...touchedImages.values()].includes(image)) image.classList.remove("touched-color");
+    scheduleTouchColorReset(image);
   };
-  document.addEventListener("pointerup", resetTouchColor, { passive: true });
-  document.addEventListener("pointercancel", resetTouchColor, { passive: true });
+  document.addEventListener("pointerup", releaseTouchColor, { passive: true });
+  document.addEventListener("pointercancel", releaseTouchColor, { passive: true });
   window.addEventListener("blur", () => {
+    touchColorTimers.forEach((timer) => window.clearTimeout(timer));
+    touchColorTimers.clear();
     touchedImages.forEach((image) => image.classList.remove("touched-color"));
     touchedImages.clear();
   });
