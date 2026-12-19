@@ -139,6 +139,13 @@ window.HAMSKY_GALLERY = {
       caption: "Mobile Legends — photo 20",
       width: 900,
       height: 1600
+    },
+    {
+      src: "assets/images/achievements/mobile-legends/img_9988-web.jpg",
+      alt: "Mobile Legends championship photo 21",
+      caption: "Mobile Legends — photo 21",
+      width: 1600,
+      height: 900
     }
   ],
   "pubg-mobile": [
