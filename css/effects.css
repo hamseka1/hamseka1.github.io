@@ -1,0 +1,717 @@
+/* =========================================================
+   HAMSKY — 2026 interactive effects layer
+   Loaded after css/refresh.css. No build step required.
+
+   Effects in this layer:
+   1. Sticky Header       6. Hover Feedback
+   2. Magnetic Button     7. Dropdown Menu
+   3. Spotlight Card      8. Smooth Scrolling (native + JS)
+   4. Tilt Card (3D)      9. Custom Cursor
+   5. Scroll Reveal      10. Back to Top Button
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   1. Sticky header
+   --------------------------------------------------------- */
+
+.site-header {
+  transition: background 0.35s var(--ease), border-color 0.35s var(--ease),
+    box-shadow 0.35s var(--ease), backdrop-filter 0.35s var(--ease),
+    -webkit-backdrop-filter 0.35s var(--ease);
+}
+
+.site-header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.55), transparent);
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+  pointer-events: none;
+}
+
+.site-header.is-scrolled {
+  background: rgba(7, 10, 17, 0.8);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.36);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+
+.site-header.is-scrolled::after {
+  opacity: 1;
+}
+
+.header-inner {
+  transition: height 0.35s var(--ease);
+}
+
+@media (min-width: 981px) {
+  .site-header.is-scrolled .header-inner {
+    height: 66px;
+  }
+}
+
+/* ---------------------------------------------------------
+   7. Dropdown menu (desktop "More")
+   --------------------------------------------------------- */
+
+.nav-dropdown {
+  position: relative;
+}
+
+.nav-dropdown-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.2;
+  transition: color 0.25s var(--ease);
+}
+
+.nav-dropdown-toggle::after {
+  content: "";
+  position: absolute;
+  right: 11px;
+  bottom: 4px;
+  left: 11px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--blue), var(--cyan));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--ease);
+}
+
+.nav-dropdown-toggle:hover,
+.nav-dropdown-toggle[aria-expanded="true"],
+.nav-dropdown-toggle.has-active {
+  color: var(--text);
+}
+
+.nav-dropdown-toggle:hover::after,
+.nav-dropdown-toggle[aria-expanded="true"]::after,
+.nav-dropdown-toggle.has-active::after {
+  transform: scaleX(1);
+}
+
+.nav-dropdown-caret {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.25s var(--ease);
+}
+
+.nav-dropdown-toggle[aria-expanded="true"] .nav-dropdown-caret {
+  transform: rotate(180deg);
+}
+
+.nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -8px;
+  z-index: 6;
+  width: 274px;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgba(8, 11, 18, 0.96);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  animation: fx-dropdown-in 0.22s var(--ease);
+}
+
+/* Invisible bridge so the pointer can cross the gap without closing the menu. */
+.nav-dropdown-menu::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  right: 0;
+  left: 0;
+  height: 14px;
+}
+
+.nav-dropdown-label {
+  margin: 4px 10px 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.desktop-nav .nav-dropdown-menu a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  color: var(--text-soft);
+  font-size: 0.76rem;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.desktop-nav .nav-dropdown-menu a::after {
+  display: none;
+}
+
+.desktop-nav .nav-dropdown-menu a:hover,
+.desktop-nav .nav-dropdown-menu a:focus-visible {
+  background: rgba(6, 182, 212, 0.08);
+  color: #fff;
+}
+
+.desktop-nav .nav-dropdown-menu a.is-active {
+  background: rgba(6, 182, 212, 0.07);
+}
+
+.desktop-nav .nav-dropdown-menu a.is-active strong {
+  color: var(--cyan-soft);
+}
+
+.nav-dropdown-icon {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(6, 182, 212, 0.06);
+  color: var(--cyan);
+  flex: none;
+  transition: border-color 0.25s var(--ease), background 0.25s var(--ease), color 0.25s var(--ease);
+}
+
+.nav-dropdown-icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.desktop-nav .nav-dropdown-menu a:hover .nav-dropdown-icon,
+.desktop-nav .nav-dropdown-menu a.is-active .nav-dropdown-icon {
+  border-color: rgba(34, 211, 238, 0.36);
+  background: rgba(6, 182, 212, 0.12);
+  color: var(--cyan-soft);
+}
+
+.nav-dropdown-copy {
+  min-width: 0;
+}
+
+.nav-dropdown-copy strong {
+  display: block;
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.35;
+  transition: color 0.2s var(--ease);
+}
+
+.nav-dropdown-copy small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.6rem;
+  line-height: 1.45;
+}
+
+.nav-dropdown-divider {
+  height: 1px;
+  margin: 8px 4px;
+  background: var(--line);
+}
+
+.nav-dropdown-socials {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.desktop-nav .nav-dropdown-socials a {
+  gap: 6px;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.desktop-nav .nav-dropdown-socials a:hover,
+.desktop-nav .nav-dropdown-socials a:focus-visible {
+  border-color: rgba(34, 211, 238, 0.32);
+  background: rgba(6, 182, 212, 0.07);
+  color: var(--cyan-soft);
+}
+
+.nav-dropdown-socials .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.nav-dropdown-external {
+  width: 11px !important;
+  height: 11px !important;
+  margin-left: auto;
+  opacity: 0.65;
+}
+
+@keyframes fx-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------
+   2. Magnetic button
+   --------------------------------------------------------- */
+
+.btn[data-magnetic] {
+  --magnet-x: 0px;
+  --magnet-y: 0px;
+  transform: translate3d(var(--magnet-x), var(--magnet-y), 0);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease),
+    background 0.3s var(--ease), border-color 0.3s var(--ease), color 0.3s var(--ease),
+    scale 0.18s var(--ease);
+  will-change: transform;
+}
+
+.btn[data-magnetic]:hover {
+  transform: translate3d(var(--magnet-x), calc(var(--magnet-y) - 2px), 0);
+}
+
+.btn[data-magnetic].is-magnet-active {
+  transition: transform 0.09s linear, box-shadow 0.3s var(--ease),
+    background 0.3s var(--ease), border-color 0.3s var(--ease), color 0.3s var(--ease),
+    scale 0.18s var(--ease);
+}
+
+/* ---------------------------------------------------------
+   3. Spotlight card
+   --------------------------------------------------------- */
+
+.spotlight::before {
+  background:
+    radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgba(34, 211, 238, 0.14), transparent 64%),
+    radial-gradient(620px circle at var(--mx, 50%) var(--my, 50%), rgba(37, 99, 235, 0.09), transparent 70%);
+  transition: opacity 0.35s var(--ease);
+}
+
+.spotlight.is-spotlight-active::before {
+  opacity: 1;
+}
+
+/* Touch screens do not have hover, so never leave a stale light spot behind. */
+@media (hover: none), (pointer: coarse) {
+  .spotlight::before {
+    opacity: 0 !important;
+  }
+}
+
+/* ---------------------------------------------------------
+   4. Tilt card (3D)
+   --------------------------------------------------------- */
+
+[data-tilt] {
+  transform-style: preserve-3d;
+}
+
+[data-tilt].is-tilting {
+  border-color: rgba(34, 211, 238, 0.28);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.42);
+  transition: transform 0.09s linear, border-color 0.35s var(--ease),
+    box-shadow 0.35s var(--ease);
+  will-change: transform;
+}
+
+[data-tilt].is-tilting .project-number {
+  color: rgba(103, 232, 249, 0.34);
+}
+
+/* ---------------------------------------------------------
+   5. Scroll reveal (companion polish; main.js drives the observer)
+   --------------------------------------------------------- */
+
+.js [data-reveal] {
+  backface-visibility: hidden;
+}
+
+/* ---------------------------------------------------------
+   6. Hover feedback + press feedback
+   --------------------------------------------------------- */
+
+.btn {
+  transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease),
+    background 0.3s var(--ease), border-color 0.3s var(--ease), color 0.3s var(--ease),
+    scale 0.18s var(--ease);
+}
+
+.brand-mark {
+  transition: transform 0.35s var(--ease), border-color 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
+}
+
+.icon-btn {
+  transition: transform 0.3s var(--ease), color 0.3s var(--ease),
+    border-color 0.3s var(--ease), background 0.3s var(--ease),
+    box-shadow 0.3s var(--ease), scale 0.18s var(--ease);
+}
+
+.contact-icon,
+.skill-icon {
+  transition: transform 0.3s var(--ease), border-color 0.3s var(--ease),
+    background 0.3s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.project-number {
+  transition: color 0.35s var(--ease);
+}
+
+.project-link {
+  transition: gap 0.25s var(--ease), color 0.25s var(--ease);
+}
+
+.nav-toggle {
+  transition: border-color 0.25s var(--ease), background 0.25s var(--ease);
+}
+
+.btn:active {
+  scale: 0.97;
+}
+
+.icon-btn:active {
+  scale: 0.94;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover {
+    transform: translateY(-2px) scale(1.06) rotate(-4deg);
+    box-shadow: 0 10px 28px rgba(6, 182, 212, 0.16);
+    color: var(--cyan-soft);
+  }
+
+  .brand:hover .brand-mark {
+    transform: rotate(-3deg) scale(1.04);
+    border-color: rgba(34, 211, 238, 0.6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 28px rgba(34, 211, 238, 0.28);
+  }
+
+  .footer-nav a,
+  .footer-contact a {
+    display: inline-flex;
+    width: fit-content;
+    transition: color 0.25s var(--ease), transform 0.25s var(--ease);
+  }
+
+  .footer-nav a:hover,
+  .footer-contact a:hover {
+    transform: translateX(3px);
+  }
+
+  .contact-link:hover .contact-icon {
+    transform: scale(1.06);
+    border-color: rgba(34, 211, 238, 0.45);
+    background: rgba(6, 182, 212, 0.12);
+    box-shadow: 0 8px 22px rgba(6, 182, 212, 0.16);
+  }
+
+  .skill-card:hover .skill-icon {
+    transform: translateY(-2px);
+    border-color: rgba(34, 211, 238, 0.45);
+    box-shadow: 0 10px 26px rgba(6, 182, 212, 0.16);
+  }
+
+  .project-card:hover .project-number {
+    color: rgba(103, 232, 249, 0.36);
+  }
+
+  .project-card:hover .project-link,
+  .project-link:hover {
+    gap: 10px;
+    color: #A5F3FC;
+  }
+
+  .nav-toggle:hover {
+    border-color: rgba(6, 182, 212, 0.45);
+    background: rgba(6, 182, 212, 0.08);
+  }
+}
+
+@media (hover: none) {
+  .contact-link:active {
+    transform: translateX(2px);
+    border-color: rgba(6, 182, 212, 0.35);
+    background: rgba(6, 182, 212, 0.06);
+  }
+}
+
+/* ---------------------------------------------------------
+   9. Custom cursor (dot + lagging ring + contextual label)
+   --------------------------------------------------------- */
+
+.custom-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s var(--ease);
+}
+
+html.has-custom-cursor .custom-cursor {
+  display: block;
+}
+
+.custom-cursor.is-visible {
+  opacity: 1;
+}
+
+.custom-cursor.is-native {
+  opacity: 0;
+}
+
+.custom-cursor-dot,
+.custom-cursor-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.custom-cursor-dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--cyan-soft);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
+  transition: opacity 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+
+.custom-cursor-ring {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1.5px solid rgba(103, 232, 249, 0.6);
+  border-radius: 50%;
+  background: rgba(6, 182, 212, 0.04);
+  transition: width 0.28s var(--ease), height 0.28s var(--ease),
+    margin 0.28s var(--ease), background-color 0.28s var(--ease),
+    border-color 0.28s var(--ease);
+}
+
+.custom-cursor.is-hovering .custom-cursor-ring {
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+  border-color: rgba(103, 232, 249, 0.92);
+  background: rgba(6, 182, 212, 0.11);
+}
+
+.custom-cursor.is-hovering .custom-cursor-dot,
+.custom-cursor.is-viewing .custom-cursor-dot {
+  opacity: 0.55;
+}
+
+.custom-cursor.is-pressed .custom-cursor-ring {
+  background: rgba(6, 182, 212, 0.2);
+}
+
+.custom-cursor.is-viewing .custom-cursor-ring {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-color: rgba(103, 232, 249, 0.9);
+  background: rgba(8, 11, 18, 0.72);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.custom-cursor-label {
+  color: #E0F7FF;
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.custom-cursor.is-viewing .custom-cursor-label {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+
+  html.has-custom-cursor input,
+  html.has-custom-cursor textarea {
+    cursor: text !important;
+  }
+
+  html.has-custom-cursor select {
+    cursor: pointer !important;
+  }
+
+  /* Dialogs live in the browser top layer, so hand back the native cursor there. */
+  body.dialog-open .custom-cursor {
+    opacity: 0 !important;
+    visibility: hidden;
+  }
+
+  html.has-custom-cursor body.dialog-open,
+  html.has-custom-cursor body.dialog-open * {
+    cursor: auto !important;
+  }
+
+  html.has-custom-cursor body.dialog-open a,
+  html.has-custom-cursor body.dialog-open button {
+    cursor: pointer !important;
+  }
+}
+
+/* ---------------------------------------------------------
+   10. Back to top button (floating pill, appears after scroll)
+   --------------------------------------------------------- */
+
+.footer-bottom {
+  justify-content: flex-start;
+  /* Leave room for the floating back-to-top pill so it never covers footer text. */
+  padding-bottom: 84px;
+}
+
+.footer-bottom p + p {
+  margin-left: auto;
+}
+
+.js .back-to-top {
+  position: fixed;
+  right: clamp(16px, 2.6vw, 30px);
+  bottom: clamp(16px, 2.6vw, 28px);
+  z-index: 95;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px 10px 12px;
+  border: 1px solid rgba(103, 232, 249, 0.26);
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.88);
+  color: var(--text-soft);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.92);
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease),
+    visibility 0.3s var(--ease), color 0.25s var(--ease),
+    border-color 0.25s var(--ease), background 0.25s var(--ease),
+    box-shadow 0.25s var(--ease), scale 0.18s var(--ease);
+}
+
+.js .back-to-top.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.js .back-to-top .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--cyan-soft);
+  transition: transform 0.25s var(--ease);
+}
+
+.js .back-to-top:active {
+  scale: 0.95;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .js .back-to-top.is-visible:hover {
+    transform: translateY(-3px) scale(1.02);
+    border-color: rgba(103, 232, 249, 0.55);
+    background: rgba(10, 18, 30, 0.95);
+    color: #fff;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(34, 211, 238, 0.1);
+  }
+
+  .js .back-to-top:hover .icon {
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 520px) {
+  .js .back-to-top {
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+  }
+
+  .js .back-to-top span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .footer-bottom p + p {
+    margin-left: 0;
+  }
+}
+
+/* ---------------------------------------------------------
+   Motion / print guards
+   --------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tilt],
+  [data-magnetic] {
+    transform: none !important;
+  }
+
+  .nav-dropdown-menu {
+    animation: none;
+  }
+}
+
+@media print {
+  .custom-cursor,
+  .nav-dropdown-menu {
+    display: none !important;
+  }
+}

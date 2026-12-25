@@ -99,6 +99,8 @@
   });
 
   const navLinks = $$(".desktop-nav a[data-nav], .mobile-nav a[data-mobile-nav]");
+  const navDropdown = $("[data-dropdown]");
+  const navDropdownToggle = navDropdown ? $(".nav-dropdown-toggle", navDropdown) : null;
   const navSections = navLinks
     .map((link) => document.querySelector(link.getAttribute("href")))
     .filter(Boolean);
@@ -110,6 +112,10 @@
       if (active) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
+    if (navDropdownToggle) {
+      const childActive = Boolean($("[data-dropdown-link][data-nav].is-active", navDropdown));
+      navDropdownToggle.classList.toggle("has-active", childActive);
+    }
   };
 
   if ("IntersectionObserver" in window && navSections.length) {
@@ -127,6 +133,7 @@
     const revealObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
+          entry.target.classList.remove("is-reveal-pending");
           entry.target.classList.add("is-visible");
           revealObserver.unobserve(entry.target);
         }
@@ -137,16 +144,11 @@
       revealObserver.observe(item);
     });
   } else {
-    revealItems.forEach((item) => item.classList.add("is-visible"));
-  }
-
-  $$(".spotlight").forEach((card) => {
-    card.addEventListener("pointermove", (event) => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-      card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+    revealItems.forEach((item) => {
+      item.classList.remove("is-reveal-pending");
+      item.classList.add("is-visible");
     });
-  });
+  }
 
   const showDialog = (dialog) => {
     if (!dialog) return;

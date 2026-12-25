@@ -29,11 +29,14 @@ A local server is recommended so relative assets, the manifest, and JavaScript b
 │   ├── styles.css
 │   ├── sections.css
 │   ├── sections-extra.css
-│   └── responsive.css
+│   ├── responsive.css
+│   ├── refresh.css
+│   └── effects.css
 ├── js/
 │   ├── boot.js
 │   ├── gallery-data.js
-│   └── main.js
+│   ├── main.js
+│   └── effects.js
 ├── assets/
 │   └── images/
 │       ├── icon-192.png
@@ -74,6 +77,60 @@ Most page content is in `index.html`:
 - Footer
 
 Project detail modal content lives in the `projects` object inside `js/main.js`.
+
+## Interactive effects (2026)
+
+The interaction layer is separate and loads last, so the editorial design stays intact without it. `index.html` loads **`css/effects.css`** after `css/refresh.css` and **`js/effects.js`** after `js/main.js` (both cache-busted with `?v=20261225-effects`).
+
+The ten effects in this layer are:
+
+| # | Effect | Hook | Behavior |
+|---|--------|------|----------|
+| 1 | **Sticky header** | `#site-header` + `.is-scrolled` | The fixed glass header deepens its blur and shadow after 12 px of scroll, shrinks from 78 px to 66 px on desktop, and reveals a cyan hairline. Scroll state stays in `js/main.js`; the visuals live in `css/effects.css`. |
+| 2 | **Magnetic button** | `data-magnetic` | Four CTAs — header "Let's talk", hero "View Projects", hero "Contact Me", and the About section's "Let's connect" — pull gently toward the mouse with `--magnet-x` / `--magnet-y` and release on pointer leave. |
+| 3 | **Spotlight card** | `data-spotlight` | A soft cyan radial glow follows the pointer across the 4 skill cards and 6 project cards using `--mx` / `--my` and `.is-spotlight-active`. Hidden on touch screens. |
+| 4 | **Tilt card (3D)** | `data-tilt` | The same 10 cards tilt up to ±5° in perspective toward the cursor and lift 4 px while hovered. |
+| 5 | **Scroll reveal** | `data-reveal` | The `IntersectionObserver` in `js/main.js` adds `.is-visible` and removes `.is-reveal-pending` when an item enters the viewport. Optional `style="--reveal-delay: 120ms"` staggers items. |
+| 6 | **Hover feedback** | CSS states | Lift, glow, arrow-shift, and press (`:active`) feedback on buttons, icon buttons, the brand mark, the mobile menu toggle, footer links, contact/skill icons, project numbers, and project links. Touch devices get press feedback on contact links. |
+| 7 | **Dropdown menu** | `data-dropdown` | The desktop **More** menu holds Education, Contact, GitHub, and Instagram. Mouse hover opens it; the first click pins it open and a second click closes it. ArrowUp / ArrowDown / Home / End move through items, and Escape, Tab out, outside click, link activation, or a resize to mobile width closes it. `aria-expanded`, `aria-controls`, and `hidden` stay in sync. The mobile full-screen menu is unchanged. "More" gets `.has-active` while Education or Contact is the active section. |
+| 8 | **Smooth scrolling** | Native CSS + `js/effects.js` | Native `scroll-behavior: smooth` plus an offset-aware click handler for in-page `#hash` links. It scrolls the target clear of the sticky header and writes the new hash to history; modified clicks, the skip link, and dialogs/forms are untouched. Falls back to instant scrolling under reduced motion. |
+| 9 | **Custom cursor** | Fine pointers only | A cyan dot with a lagging ring grows over links and buttons, shows a larger ring with a "View" label over gallery photos, and steps aside (restoring the native caret/pointer) over form fields and open dialogs. It mounts only for `(hover: hover) and (pointer: fine)` and is removed if that changes. |
+| 10 | **Back to top button** | `#back-to-top` | The footer button becomes a floating pill at the bottom-right once you scroll past `max(560 px, 70vh)` and hides again at the top. `js/main.js` handles the smooth return to the top; footer bottom padding reserves space so the pill never covers footer text. Invisible state is mirrored with `aria-hidden` and `tabindex="-1"`. |
+
+### Accessibility, motion, and pointer guards
+
+- **Reduced motion**: `prefers-reduced-motion: reduce` disables reveal transitions, magnetic pull, 3D tilt, custom cursor creation, and smooth scrolling (`behavior: "auto"` / `scroll-behavior: auto`). The dropdown opens and closes without its entrance animation.
+- **Touch and hybrid devices**: tilt, magnetic pull, spotlight tracking, and the custom cursor react only to `pointerType === "mouse"`; the CSS spotlight is hidden under `(hover: none), (pointer: coarse)`; the custom cursor checks the fine-pointer media query live.
+- **Keyboard and screen readers**: the dropdown is a disclosure pattern with a real button, not a hover-only menu. Decorative layers (custom cursor, spotlight, tilt, magnetic pull) never replace or hide content.
+- **CSP**: no inline scripts or inline event handlers are used. All behavior is in `js/effects.js` (and existing `js/main.js`); all styling is in `css/effects.css`.
+
+### Tuning or disabling
+
+- Timing, colors, blur, header height, tilt shadow, and back-to-top offset are in `css/effects.css`.
+- Limits and thresholds — magnetic clamp, `maxTilt = 5`, 160 ms hover-close delay, and the back-to-top threshold — are in `js/effects.js`. The 12 px header threshold, reveal observer, and back-to-top click are in `js/main.js`.
+- To remove the layer, delete the two `effects` lines from `index.html`. Core scroll state, reveal, mobile menu, and back-to-top click remain in `js/main.js`, while the dropdown markup becomes a plain "More" button without its menu.
+- When changing these files, bump the `?v=` query strings on the `effects.css` / `effects.js` (and `main.js`) tags so returning visitors get the new version.
+
+### Effect ideas for future websites
+
+Not installed here — these are good next steps for other projects, chosen for impact against effort and accessibility risk:
+
+| Effect | Best for | Notes |
+|--------|----------|-------|
+| Scroll-driven section progress + active headings | Portfolios, long case studies | A slim progress bar already exists; adding section-aware highlights and heading reveals helps orientation. |
+| Sticky stacking case-study panels | Portfolio project stories | Each panel pins briefly while the next slides over it; provide a linear fallback for short viewports and reduced motion. |
+| Accordion / FAQ with animated height | Service pages, pricing, FAQ | Use native `<details>` or a button with `aria-expanded`; animate grid rows rather than fixed heights. |
+| Animated counters and stat reveals | Landing pages, resumes, dashboards | Count only once on entry and render the final number immediately under reduced motion. |
+| Tabs / segmented feature switcher | Product and SaaS pages | Keyboard arrow-key support is essential; keep all panels in the DOM and toggle hidden state. |
+| Command palette (`Ctrl/⌘ + K`) | Documentation, portfolios, apps | Great for power users; pair with a visible search button so it is discoverable. |
+| Tilt-free parallax layers / scroll-scrubbed media | Hero storytelling | Use CSS scroll-driven animations where supported, keep movement subtle, and never let parallax hide content. |
+| View Transitions for page/theme changes | Multi-page sites, dark/light toggle | Progressive enhancement only; test without support before relying on it. |
+| Blur-up / lazy image loading | Photo-heavy galleries | `loading="lazy"`, `decoding="async"`, and explicit dimensions prevent layout shift; keep the first screen eager. |
+| Toast notifications + form status motion | Contact flows, dashboards | Reuse the existing form status pattern; announce changes with `aria-live` and respect reduced motion. |
+| Interactive timeline highlight | Education and career sections | Highlight the active entry as it reaches the reading line; keep the list fully readable without JavaScript. |
+| Interactive before/after slider | Design and photo comparisons | Pointer drag, keyboard arrows, and visible labels make it usable beyond mouse hover. |
+
+Avoid stacking several heavy pointer effects on the same element, and always ship a touch, keyboard, and reduced-motion path before adding a new one.
 
 ## Profile photo
 
@@ -189,9 +246,11 @@ The page loads the portfolio at desktop, tablet, and mobile widths and checks:
 - Social and email links
 - Image alt attributes and `© HAMSKY` watermarks
 - Right-click/drag protection on gallery images
+- Gallery photo touch-color hold, cancel, and release timing
 - Security meta tags, external boot script, `noopener` links, and security files
+- Interactive effects: magnetic buttons, spotlight and tilt cards, scroll reveal, sticky header state, dropdown hover/click/keyboard behavior, offset smooth scrolling, custom cursor states, and back-to-top visibility and return
 
-The suite currently runs 72 assertions. The responsive layout has also been audited at 29 widths from 320 to 1920 px with no horizontal overflow.
+The suite currently runs 144 assertions. The responsive layout has also been audited at 29 widths from 320 to 1920 px with no horizontal overflow.
 
 For a headless run from this environment:
 
@@ -248,6 +307,7 @@ See `SECURITY.md` for the full model and deployment checklist. To report an issu
 The site uses an editorial tech-noir direction: hairline section rules, sharp 20 px surfaces, and the Sora display face paired with Inter and JetBrains Mono.
 
 - `css/refresh.css` is the 2026 refresh layer. It loads after `css/responsive.css` and only overrides typography, surfaces, spacing, and states — it never changes layout structure or content.
+- `css/effects.css` + `js/effects.js` are the 2026 interaction layer, loaded last in `index.html`. They only add the optional effects documented above; `404.html` does not load them.
 - Design tokens (colors, radii, fonts, container width) live in `:root` at the top of `css/styles.css`; the refresh layer overrides the display font and radii.
 - To revert the visual layer: delete the `css/refresh.css` link from `index.html` and `404.html` (or delete the file), then restore the `Space+Grotesk` family in the Google Fonts link. The pre-refresh backup files have been removed.
 

@@ -20,6 +20,14 @@
       results.push(`${ok ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`);
     };
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const waitFor = async (check, timeout = 3000) => {
+      const start = Date.now();
+      while (Date.now() - start < timeout) {
+        if (check()) return true;
+        await wait(50);
+      }
+      return false;
+    };
 
     const loadFrame = async (width, height = 900) => {
       document.querySelectorAll("#frames iframe").forEach((frame) => { frame.style.display = "none"; });
@@ -193,6 +201,149 @@
         log(submittedPayload?.url.includes("formsubmit.co/ajax/ilhammauridhaa@gmail.com"), "form posts to email service");
         log(submittedPayload?.email === "test@example.com" && submittedPayload?.subject === "Collaboration", "form payload contains visitor fields");
         log(!d.querySelector('#contact-form button[type="submit"]').disabled, "form button re-enabled after sending");
+
+        // ---- 2026 interactive effects layer (fresh frame so reveal state starts at the top) ----
+        const fxFrame = await loadFrame(1440, 900);
+        const fd = fxFrame.contentDocument;
+        const fw = fxFrame.contentWindow;
+
+        const effectsSheet = [...fd.styleSheets].find((sheet) => (sheet.href || "").includes("css/effects.css"));
+        const effectsScript = [...fd.scripts].find((script) => (script.getAttribute("src") || "").includes("js/effects.js"));
+        log(Boolean(effectsSheet && effectsScript), "effects layer CSS and JS loaded");
+
+        const magneticButtons = [...fd.querySelectorAll("[data-magnetic]")];
+        log(magneticButtons.length === 4, "magnetic buttons marked", `found ${magneticButtons.length}`);
+
+        const tiltCards = [...fd.querySelectorAll("[data-tilt]")];
+        log(tiltCards.length === 10 && tiltCards.every((card) => card.hasAttribute("data-spotlight") && card.hasAttribute("data-reveal")), "ten cards share tilt, spotlight, and reveal hooks", `found ${tiltCards.length}`);
+
+        const dropdown = fd.querySelector("[data-dropdown]");
+        const dropdownToggle = dropdown.querySelector(".nav-dropdown-toggle");
+        const dropdownMenu = dropdown.querySelector(".nav-dropdown-menu");
+        const dropdownItems = [...dropdownMenu.querySelectorAll("a")];
+        log(dropdownToggle.getAttribute("aria-expanded") === "false" && dropdownMenu.hidden && dropdownToggle.getAttribute("aria-controls") === dropdownMenu.id, "dropdown starts closed with disclosure attributes");
+        log(dropdownMenu.querySelectorAll('a[href^="#"]').length === 2 && dropdownMenu.querySelectorAll('a[href^="https://"]').length === 2 && [...dropdownMenu.querySelectorAll('a[href^="http"]')].every((a) => a.rel.includes("noopener")), "dropdown holds section links and safe external links");
+
+        const backToTop = fd.getElementById("back-to-top");
+        const header = fd.getElementById("site-header");
+        log(!backToTop.classList.contains("is-visible") && backToTop.getAttribute("aria-hidden") === "true" && fw.getComputedStyle(backToTop).position === "fixed", "back-to-top stays hidden and floating at the top");
+
+        const buttonTransition = fw.getComputedStyle(fd.querySelector(".btn")).transitionProperty;
+        const iconTransition = fw.getComputedStyle(fd.querySelector(".icon-btn")).transitionProperty;
+        const linkTransition = fw.getComputedStyle(fd.querySelector(".project-link")).transitionProperty;
+        log(buttonTransition.includes("transform") && iconTransition.includes("box-shadow") && linkTransition.includes("gap"), "hover and press feedback transitions applied");
+
+        const finePointer = fw.matchMedia("(hover: hover) and (pointer: fine)").matches;
+        const cursor = fd.querySelector(".custom-cursor");
+        log(finePointer ? Boolean(cursor) && fd.documentElement.classList.contains("has-custom-cursor") : !cursor, "custom cursor only mounts for fine pointers");
+
+        // Dropdown: hover opens, first click pins, second click closes.
+        dropdown.dispatchEvent(new fw.PointerEvent("pointerenter", { pointerType: "mouse" }));
+        log(!dropdownMenu.hidden && dropdownToggle.getAttribute("aria-expanded") === "true", "dropdown opens on mouse hover");
+        dropdownToggle.click();
+        log(!dropdownMenu.hidden && dropdownToggle.getAttribute("aria-expanded") === "true", "clicking a hover-opened dropdown pins it open");
+        dropdownToggle.click();
+        log(dropdownMenu.hidden && dropdownToggle.getAttribute("aria-expanded") === "false", "second click closes the pinned dropdown");
+
+        dropdown.dispatchEvent(new fw.PointerEvent("pointerenter", { pointerType: "touch" }));
+        log(dropdownMenu.hidden, "touch pointerenter does not open the desktop dropdown");
+
+        dropdown.dispatchEvent(new fw.PointerEvent("pointerenter", { pointerType: "mouse" }));
+        dropdown.dispatchEvent(new fw.PointerEvent("pointerleave", { pointerType: "mouse" }));
+        await wait(260);
+        log(dropdownMenu.hidden, "hover-opened dropdown closes after pointer leave");
+
+        dropdownToggle.dispatchEvent(new fw.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+        log(!dropdownMenu.hidden && fd.activeElement === dropdownItems[0], "ArrowDown opens dropdown and focuses the first item");
+        dropdownItems[0].dispatchEvent(new fw.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+        log(fd.activeElement === dropdownItems[1], "ArrowDown moves focus through dropdown items");
+        dropdownItems[1].dispatchEvent(new fw.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        log(dropdownMenu.hidden && fd.activeElement === dropdownToggle, "Escape closes dropdown and restores toggle focus");
+
+        dropdownToggle.click();
+        fd.body.dispatchEvent(new fw.PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
+        log(dropdownMenu.hidden, "outside pointerdown closes dropdown");
+
+        // Magnetic buttons.
+        const headerCta = fd.querySelector(".header-cta");
+        const ctaRect = headerCta.getBoundingClientRect();
+        headerCta.dispatchEvent(new fw.PointerEvent("pointermove", { bubbles: true, pointerType: "mouse", clientX: ctaRect.right - 4, clientY: ctaRect.bottom - 4 }));
+        await wait(120);
+        const magnetX = headerCta.style.getPropertyValue("--magnet-x");
+        log(headerCta.classList.contains("is-magnet-active") && magnetX.endsWith("px") && parseFloat(magnetX) > 0, "magnetic button pulls toward the pointer", magnetX);
+        headerCta.dispatchEvent(new fw.PointerEvent("pointerleave", { pointerType: "mouse" }));
+        log(!headerCta.classList.contains("is-magnet-active") && headerCta.style.getPropertyValue("--magnet-x") === "", "magnetic button resets when the pointer leaves");
+
+        // Smooth scroll, reveal, sticky header, and back-to-top visibility.
+        const revealProbe = fd.querySelector(".skill-card[data-reveal]");
+        log(revealProbe.classList.contains("is-reveal-pending"), "below-fold reveal item starts pending");
+
+        const skillsLink = fd.querySelector('.desktop-nav a[href="#skills"]');
+        const expectedSkillsTop = header.getBoundingClientRect().height + 20;
+        skillsLink.click();
+        const smoothStarted = fw.scrollY < 200;
+        log(fw.location.hash === "#skills" && smoothStarted, "in-page anchor click updates the hash and starts smooth scrolling", `${fw.location.hash}/${Math.round(fw.scrollY)}`);
+        const skillsSection = fd.getElementById("skills");
+        const landed = await waitFor(() => {
+          const top = skillsSection.getBoundingClientRect().top;
+          return fw.scrollY > 200 && Math.abs(top - expectedSkillsTop) <= 6;
+        });
+        const skillsTop = skillsSection.getBoundingClientRect().top;
+        log(landed, "smooth scroll lands the section below the sticky header", `${Math.round(skillsTop)}px / expected ${Math.round(expectedSkillsTop)}px`);
+        await waitFor(() => revealProbe.classList.contains("is-visible") && !revealProbe.classList.contains("is-reveal-pending"));
+        log(revealProbe.classList.contains("is-visible") && !revealProbe.classList.contains("is-reveal-pending"), "scroll reveal unhides items entering the viewport");
+        log(header.classList.contains("is-scrolled"), "sticky header switches to scrolled state");
+        log(backToTop.classList.contains("is-visible") && backToTop.getAttribute("aria-hidden") === "false", "back-to-top appears after scrolling past the hero");
+
+        // Tilt and spotlight cards.
+        const probeRect = revealProbe.getBoundingClientRect();
+        const cardPoint = { clientX: probeRect.left + probeRect.width * 0.8, clientY: probeRect.top + probeRect.height * 0.25 };
+        revealProbe.dispatchEvent(new fw.PointerEvent("pointermove", { bubbles: true, pointerType: "mouse", ...cardPoint }));
+        await wait(140);
+        log(revealProbe.classList.contains("is-tilting") && revealProbe.style.transform.includes("rotateX") && revealProbe.style.transform.includes("rotateY"), "tilt card rotates in 3D toward the pointer");
+        log(revealProbe.classList.contains("is-spotlight-active") && revealProbe.style.getPropertyValue("--mx") !== "" && revealProbe.style.getPropertyValue("--my") !== "", "spotlight card tracks the pointer with CSS variables");
+        revealProbe.dispatchEvent(new fw.PointerEvent("pointerleave", { pointerType: "mouse" }));
+        await wait(60);
+        log(!revealProbe.classList.contains("is-tilting") && revealProbe.style.transform === "" && !revealProbe.classList.contains("is-spotlight-active"), "tilt and spotlight reset on pointer leave");
+        revealProbe.dispatchEvent(new fw.PointerEvent("pointermove", { bubbles: true, pointerType: "touch", ...cardPoint }));
+        await wait(80);
+        log(!revealProbe.classList.contains("is-tilting") && !revealProbe.classList.contains("is-spotlight-active"), "touch pointer does not trigger tilt or spotlight");
+
+        // Custom cursor states.
+        if (finePointer && cursor) {
+          const mouseMove = (target, clientX, clientY) => target.dispatchEvent(new fw.PointerEvent("pointermove", { bubbles: true, pointerType: "mouse", clientX, clientY }));
+          mouseMove(revealProbe, 420, 320);
+          await wait(90);
+          log(cursor.classList.contains("is-visible"), "custom cursor becomes visible on mouse move");
+          const dotTransform = cursor.querySelector(".custom-cursor-dot").style.transform || "";
+          log(dotTransform.includes("translate3d"), "custom cursor dot follows the pointer", dotTransform);
+          mouseMove(fd.querySelector(".project-link"), 440, 330);
+          log(cursor.classList.contains("is-hovering") && !cursor.classList.contains("is-viewing"), "custom cursor grows over interactive controls");
+          mouseMove(fd.querySelector(".gallery-item"), 460, 340);
+          log(cursor.classList.contains("is-viewing") && cursor.querySelector(".custom-cursor-label").textContent === "View", "custom cursor shows a View label over gallery photos");
+          mouseMove(fd.getElementById("name"), 480, 350);
+          log(cursor.classList.contains("is-native"), "custom cursor yields to the native caret on form fields");
+          mouseMove(fd.body, 500, 360);
+          log(!cursor.classList.contains("is-native") && !cursor.classList.contains("is-hovering") && !cursor.classList.contains("is-viewing"), "custom cursor clears contextual states");
+        }
+
+        // Back-to-top smooth return and sticky header reset.
+        backToTop.click();
+        const topReached = await waitFor(() => fw.scrollY === 0);
+        await wait(140);
+        log(topReached && !backToTop.classList.contains("is-visible") && backToTop.getAttribute("aria-hidden") === "true" && backToTop.getAttribute("tabindex") === "-1", "back-to-top returns to the top and hides again");
+        log(topReached && !header.classList.contains("is-scrolled"), "sticky header returns to its top state");
+
+        // Dropdown reflects the active section.
+        const contactSection = fd.getElementById("contact");
+        fw.scrollTo({ top: fw.scrollY + contactSection.getBoundingClientRect().top - 240, behavior: "instant" });
+        const contactActive = await waitFor(() => dropdownMenu.querySelector('a[href="#contact"]').classList.contains("is-active"));
+        const contactLink = dropdownMenu.querySelector('a[href="#contact"]');
+        log(contactActive && contactLink.getAttribute("aria-current") === "page", "dropdown link announces the active section");
+        log(dropdownToggle.classList.contains("has-active"), "More toggle reflects an active dropdown section");
+        fw.scrollTo({ top: 0, behavior: "instant" });
+        await waitFor(() => !dropdownToggle.classList.contains("has-active"));
+        log(!dropdownToggle.classList.contains("has-active"), "More toggle clears when leaving the dropdown section");
 
         const breakpoint = await loadFrame(981, 900);
         const bd = breakpoint.contentDocument;

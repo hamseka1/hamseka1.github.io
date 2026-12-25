@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="css/sections-extra.css?v=20261209-photos">
   <link rel="stylesheet" href="css/responsive.css?v=20261209-photos">
   <link rel="stylesheet" href="css/refresh.css">
+  <link rel="stylesheet" href="css/effects.css?v=20261225-effects">
   <script src="js/boot.js"></script>
   <script type="application/ld+json">
   {
@@ -169,6 +170,11 @@
         <path d="m9 6 6 6-6 6"/>
       </g>
     </symbol>
+    <symbol id="icon-chevron-down" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m6 9 6 6 6-6"/>
+      </g>
+    </symbol>
     <symbol id="icon-send" viewBox="0 0 24 24">
       <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/>
@@ -196,10 +202,49 @@
         <a href="#skills" data-nav>Skills</a>
         <a href="#projects" data-nav>Projects</a>
         <a href="#achievements" data-nav>Esports</a>
-        <a href="#education" data-nav>Education</a>
+        <div class="nav-dropdown" data-dropdown>
+          <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="nav-more-menu">
+            More
+            <svg class="icon nav-dropdown-caret" aria-hidden="true"><use href="#icon-chevron-down"></use></svg>
+          </button>
+          <div class="nav-dropdown-menu" id="nav-more-menu" hidden>
+            <p class="nav-dropdown-label">More on this site</p>
+            <a href="#education" data-nav data-dropdown-link>
+              <span class="nav-dropdown-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-cap"></use></svg>
+              </span>
+              <span class="nav-dropdown-copy">
+                <strong>Education</strong>
+                <small>UIN Ar-Raniry journey</small>
+              </span>
+            </a>
+            <a href="#contact" data-nav data-dropdown-link>
+              <span class="nav-dropdown-icon" aria-hidden="true">
+                <svg class="icon"><use href="#icon-mail"></use></svg>
+              </span>
+              <span class="nav-dropdown-copy">
+                <strong>Contact</strong>
+                <small>Start a conversation</small>
+              </span>
+            </a>
+            <div class="nav-dropdown-divider" role="separator"></div>
+            <div class="nav-dropdown-socials">
+              <a href="https://github.com/hamseka1" target="_blank" rel="noopener noreferrer" data-dropdown-link>
+                <svg class="icon" aria-hidden="true"><use href="#icon-github"></use></svg>
+                <span>GitHub</span>
+                <svg class="icon nav-dropdown-external" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
+              </a>
+              <a href="https://instagram.com/ilhmrdha" target="_blank" rel="noopener noreferrer" data-dropdown-link>
+                <svg class="icon" aria-hidden="true"><use href="#icon-instagram"></use></svg>
+                <span>Instagram</span>
+                <svg class="icon nav-dropdown-external" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
+              </a>
+            </div>
+          </div>
+        </div>
       </nav>
 
-      <a class="btn btn-sm header-cta" href="#contact">
+      <a class="btn btn-sm header-cta" href="#contact" data-magnetic>
         Let's talk
         <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
       </a>
@@ -268,11 +313,11 @@
           </p>
 
           <div class="hero-actions" data-reveal style="--reveal-delay: 290ms">
-            <a class="btn btn-primary" href="#projects">
+            <a class="btn btn-primary" href="#projects" data-magnetic>
               View Projects
               <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
             </a>
-            <a class="btn btn-ghost" href="#contact">
+            <a class="btn btn-ghost" href="#contact" data-magnetic>
               Contact Me
               <svg class="icon" aria-hidden="true"><use href="#icon-mail"></use></svg>
             </a>
@@ -427,7 +472,7 @@
           </ul>
 
           <div class="about-actions">
-            <a class="btn btn-ghost" href="#contact">
+            <a class="btn btn-ghost" href="#contact" data-magnetic>
               Let's connect
               <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>
             </a>
@@ -507,7 +552,7 @@
         </div>
 
         <div class="skills-grid">
-          <article class="skill-card spotlight" data-spotlight data-reveal>
+          <article class="skill-card spotlight" data-spotlight data-tilt data-reveal>
             <div class="skill-top">
               <span class="skill-index">01</span>
               <span class="skill-status">Currently learning</span>
@@ -525,7 +570,7 @@
             </ul>
           </article>
 
-          <article class="skill-card spotlight" data-spotlight data-reveal style="--reveal-delay: 80ms">
+          <article class="skill-card spotlight" data-spotlight data-tilt data-reveal style="--reveal-delay: 80ms">
             <div class="skill-top">
               <span class="skill-index">02</span>
               <span class="skill-status">Currently learning</span>
@@ -541,7 +586,7 @@
             </ul>
           </article>
 
-          <article class="skill-card spotlight" data-spotlight data-reveal style="--reveal-delay: 160ms">
+          <article class="skill-card spotlight" data-spotlight data-tilt data-reveal style="--reveal-delay: 160ms">
             <div class="skill-top">
               <span class="skill-index">03</span>
               <span class="skill-status">Currently learning</span>
@@ -557,7 +602,7 @@
             </ul>
           </article>
 
-          <article class="skill-card spotlight" data-spotlight data-reveal style="--reveal-delay: 240ms">
+          <article class="skill-card spotlight" data-spotlight data-tilt data-reveal style="--reveal-delay: 240ms">
             <div class="skill-top">
               <span class="skill-index">04</span>
               <span class="skill-status">Currently learning</span>
@@ -591,7 +636,7 @@
         </div>
 
         <div class="projects-grid">
-          <article class="project-card spotlight" data-spotlight data-reveal>
+          <article class="project-card spotlight" data-spotlight data-tilt data-reveal>
             <div class="project-media">
               <img src="assets/images/projects/big-data.svg" alt="Abstract data visualization illustration for the Big Data Processing project" width="1200" height="750" loading="lazy" decoding="async">
               <span class="project-status">Academic project</span>
@@ -619,7 +664,7 @@
             </div>
           </article>
 
-          <article class="project-card spotlight" data-spotlight data-reveal style="--reveal-delay: 100ms">
+          <article class="project-card spotlight" data-spotlight data-tilt data-reveal style="--reveal-delay: 100ms">
             <div class="project-media">
               <img src="assets/images/projects/mudimesra.svg" alt="Abstract browser illustration for the Mudimesra.com website analysis project" width="1200" height="750" loading="lazy" decoding="async">
               <span class="project-status project-status-analysis">Independent analysis</span>
@@ -647,7 +692,7 @@
             </div>
           </article>
 
-          <article class="project-card spotlight" data-spotlight data-reveal style="--reveal-delay: 200ms">
+          <article class="project-card spotlight" data-spotlight data-tilt data-reveal style="--reveal-delay: 200ms">
             <div class="project-media">
               <img src="assets/images/projects/portfolio.svg" alt="Abstract interface illustration for the Hamsky personal portfolio website" width="1200" height="750" loading="lazy" decoding="async">
               <span class="project-status project-status-live">Live project</span>
@@ -676,7 +721,7 @@
             </div>
           </article>
 
-          <article class="project-card spotlight" data-spotlight data-reveal style="--reveal-delay: 300ms">
+          <article class="project-card spotlight" data-spotlight data-tilt data-reveal style="--reveal-delay: 300ms">
             <div class="project-media">
               <img src="assets/images/projects/proxmox.svg" alt="Abstract server virtualization illustration for the Proxmox homelab experiment" width="1200" height="750" loading="lazy" decoding="async">
               <span class="project-status project-status-learning">Currently learning</span>
@@ -705,7 +750,7 @@
             </div>
           </article>
 
-          <article class="project-card spotlight" data-spotlight data-reveal style="--reveal-delay: 400ms">
+          <article class="project-card spotlight" data-spotlight data-tilt data-reveal style="--reveal-delay: 400ms">
             <div class="project-media">
               <img src="assets/images/projects/laravel.svg" alt="Abstract web application illustration for the Laravel framework experiment" width="1200" height="750" loading="lazy" decoding="async">
               <span class="project-status project-status-learning">Currently learning</span>
@@ -734,7 +779,7 @@
             </div>
           </article>
 
-          <article class="project-card spotlight" data-spotlight data-reveal style="--reveal-delay: 500ms">
+          <article class="project-card spotlight" data-spotlight data-tilt data-reveal style="--reveal-delay: 500ms">
             <div class="project-media">
               <img src="assets/images/projects/laragon.svg" alt="Abstract local development illustration for the Laragon environment experiment" width="1200" height="750" loading="lazy" decoding="async">
               <span class="project-status project-status-learning">Currently learning</span>
@@ -1214,6 +1259,7 @@
   </dialog>
 
   <script src="js/gallery-data.js?v=20261219-fullres" defer></script>
-  <script src="js/main.js?v=20261219-touch-hold" defer></script>
+  <script src="js/main.js?v=20261225-effects" defer></script>
+  <script src="js/effects.js?v=20261225-effects" defer></script>
 </body>
 </html>
